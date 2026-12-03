@@ -1,0 +1,103 @@
+@page "/mispagos"
+@layout ClienteLayout
+
+@using System.Net.Http.Json
+@using CreditoAmbar.Models
+
+@inject HttpClient Http
+@inject CreditoAmbar.Services.SesionService Sesion
+@inject NavigationManager Nav
+
+<div class="pagos-cliente-container">
+
+    <h1 class="pagos-cliente-title">
+        Mis pagos
+    </h1>
+
+    <div class="pagos-cliente-card">
+
+        @if (pagos.Count == 0)
+        {
+            <p class="sin-cuotas">Aún no tienes cuotas programadas. Aparecerán cuando se apruebe tu crédito.</p>
+        }
+        else
+        {
+            <table class="pagos-cliente-table">
+
+                <thead>
+                    <tr>
+                        <th>Crédito</th>
+                        <th>Semana</th>
+                        <th>Fecha límite</th>
+                        <th>Monto</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var pago in pagos)
+                    {
+                        <tr>
+
+                            <td>#@pago.CreditoId</td>
+
+                            <td>@pago.NumeroSemana de @pago.TotalSemanas</td>
+
+                            <td>@pago.FechaLimite.ToLocalTime().ToString("dd/MM/yyyy")</td>
+
+                            <td>$@pago.Monto.ToString("N2")</td>
+
+                            <td>
+                                @if (pago.Pagado)
+                                {
+                                    <span class="pagado">Pagado el @pago.FechaPago?.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                                }
+                                else if (pago.Vencida)
+                                {
+                                    <span class="vencida">Vencida</span>
+                                }
+                                else
+                                {
+                                    <span class="pendiente">Pendiente</span>
+                                }
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+        }
+
+    </div>
+
+</div>
+@code {
+
+    private List<PagoResumen> pagos = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var clienteId =
+                (await Sesion.ObtenerAsync())?.ClienteId ?? 0;
+
+            if (clienteId <= 0)
+            {
+                Nav.NavigateTo("/login", true);
+                return;
+            }
+
+            pagos =
+    await Http.GetFromJsonAsync<List<PagoResumen>>(
+        $"api/pagos/cliente/{clienteId}")
+    ?? new();
+
+            StateHasChanged();
+        }
+    }
+
+}

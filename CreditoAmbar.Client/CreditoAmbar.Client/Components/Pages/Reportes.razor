@@ -1,0 +1,286 @@
+﻿@page "/reportes"
+@using System.Globalization
+@using System.Net.Http.Json
+@using CreditoAmbar.Models
+@inject CreditoAmbar.Services.SesionService Sesion
+@inject NavigationManager Nav
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<div class="reportes-container">
+
+    <div class="reportes-header">
+
+        <div>
+            <h1>Reportes financieros</h1>
+            <p>
+                Estadísticas calculadas con los créditos y pagos registrados
+                @if (reporte is not null)
+                {
+                    <span class="reporte-fecha">· generado el @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</span>
+                }
+            </p>
+        </div>
+
+        <div class="reportes-acciones">
+
+            <select class="periodo-select" value="@meses" @onchange="CambiarPeriodo" title="Periodo del reporte">
+                <option value="3">Últimos 3 meses</option>
+                <option value="6">Últimos 6 meses</option>
+                <option value="12">Últimos 12 meses</option>
+            </select>
+
+            <button class="export-btn" @onclick="Imprimir" disabled="@(reporte is null)">
+                <i class="bi bi-printer"></i>
+                Imprimir / PDF
+            </button>
+
+        </div>
+
+    </div>
+
+    @if (reporte is null)
+    {
+        <p class="reporte-cargando">Cargando reporte…</p>
+    }
+    else
+    {
+        <div class="reportes-cards">
+
+            <div class="reporte-card">
+                <span>Ingresos totales</span>
+                <h2>@reporte.TotalCobrado.ToString("C0", Mx)</h2>
+                <p class="neutro">@reporte.CuotasPagadas cuotas cobradas</p>
+            </div>
+
+            <div class="reporte-card">
+                <span>Créditos activos</span>
+                <h2>@reporte.CreditosActivos</h2>
+                <p class="neutro">Por cobrar: @reporte.SaldoPorCobrar.ToString("C2", Mx)</p>
+            </div>
+
+            <div class="reporte-card">
+                <span>Clientes morosos</span>
+                <h2>@reporte.ClientesMorosos</h2>
+                @if (reporte.CuotasVencidas > 0)
+                {
+                    <p class="negativo">@reporte.CuotasVencidas cuotas vencidas · @reporte.MontoVencido.ToString("C2", Mx)</p>
+                }
+                else
+                {
+                    <p class="positivo">Sin atrasos</p>
+                }
+            </div>
+
+            <div class="reporte-card">
+                <span>Intereses cobrados</span>
+                <h2>@reporte.InteresesCobrados.ToString("C0", Mx)</h2>
+                <p class="positivo">Ganancia contenida en los pagos recibidos</p>
+            </div>
+
+        </div>
+
+        <div class="charts-grid">
+
+            <div class="chart-card">
+
+                <h3 class="chart-title">Cobranza mensual</h3>
+
+                <div class="bars-container">
+                    @foreach (var m in reporte.Meses)
+                    {
+                        <div class="bar-item" title="@m.Nombre: @m.Cobrado.ToString("C2", Mx)">
+                            <small class="bar-valor">@Compacto(m.Cobrado)</small>
+                            <div class="bar" style="height:@AlturaBarra(m.Cobrado)px"></div>
+                            <span>@MesCorto(m)</span>
+                        </div>
+                    }
+                </div>
+
+                <div class="resumen-periodo">
+                    <div>
+                        <span>Créditos otorgados en el periodo</span>
+                        <strong>@reporte.Meses.Sum(m => m.CreditosOtorgados)</strong>
+                    </div>
+                    <div>
+                        <span>Capital otorgado en el periodo</span>
+                        <strong>@reporte.Meses.Sum(m => m.MontoOtorgado).ToString("C0", Mx)</strong>
+                    </div>
+                    <div>
+                        <span>Cumplimiento del periodo</span>
+                        <strong>@CumplimientoPeriodo</strong>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="activity-card">
+
+                <h3 class="chart-title">Actividad reciente</h3>
+
+                @if (reporte.Actividad.Count == 0)
+                {
+                    <p class="neutro">Aún no hay actividad registrada.</p>
+                }
+
+                @foreach (var a in reporte.Actividad.Take(6))
+                {
+                    <div class="activity-item">
+                        <div class="actividad-linea">
+                            <span class="actividad-punto @a.Tipo"></span>
+                            <strong>@a.Cliente</strong>
+                            <span class="actividad-monto">@a.Monto.ToString("C2", Mx)</span>
+                        </div>
+                        <div class="actividad-detalle">@a.Fecha.ToString("dd/MM/yyyy") · @a.Descripcion</div>
+                    </div>
+                }
+
+            </div>
+
+        </div>
+
+        <div class="reportes-table-card">
+
+            <h3 class="table-title">Reporte financiero por mes</h3>
+
+            <table class="reportes-table">
+
+                <thead>
+                    <tr>
+                        <th>Mes</th>
+                        <th>Cobrado</th>
+                        <th>Intereses</th>
+                        <th>Créditos otorgados</th>
+                        <th>Monto otorgado</th>
+                        <th>Cumplimiento</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var m in reporte.Meses.AsEnumerable().Reverse())
+                    {
+                        <tr>
+                            <td>@m.Nombre</td>
+                            <td>@m.Cobrado.ToString("C2", Mx)</td>
+                            <td>@m.Intereses.ToString("C2", Mx)</td>
+                            <td>@m.CreditosOtorgados</td>
+                            <td>@m.MontoOtorgado.ToString("C2", Mx)</td>
+                            <td>
+                                @if (m.Cumplimiento is null)
+                                {
+                                    <span class="estado sin-datos">Sin vencimientos</span>
+                                }
+                                else
+                                {
+                                    <span class="estado @ClaseCumplimiento(m.Cumplimiento.Value)"
+                                          title="@m.CuotasExigiblesPagadas de @m.CuotasExigibles cuotas vencidas en el mes se pagaron">
+                                        @m.Cumplimiento.Value.ToString("0.#", Mx)% · @EtiquetaCumplimiento(m.Cumplimiento.Value)
+                                    </span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+                <tfoot>
+                    <tr>
+                        <td>Total del periodo</td>
+                        <td>@reporte.Meses.Sum(m => m.Cobrado).ToString("C2", Mx)</td>
+                        <td>@reporte.Meses.Sum(m => m.Intereses).ToString("C2", Mx)</td>
+                        <td>@reporte.Meses.Sum(m => m.CreditosOtorgados)</td>
+                        <td>@reporte.Meses.Sum(m => m.MontoOtorgado).ToString("C2", Mx)</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+
+            </table>
+
+            <p class="nota-reporte">
+                Cumplimiento: porcentaje de las cuotas que vencieron en el mes (hasta hoy) y ya están pagadas.
+            </p>
+
+        </div>
+    }
+
+</div>
+
+@code {
+
+    private static readonly CultureInfo Mx = new("es-MX");
+
+    private ReporteFinanciero? reporte;
+    private int meses = 6;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        var sesion = await Sesion.ObtenerAsync();
+
+        if (sesion is not { EsAdmin: true })
+        {
+            Nav.NavigateTo(sesion is null ? "/login" : "/dashboardcliente", true);
+            return;
+        }
+
+        await Cargar();
+        StateHasChanged();
+    }
+
+    private async Task Cargar()
+    {
+        reporte = await Http.GetFromJsonAsync<ReporteFinanciero>($"api/reportes?meses={meses}");
+    }
+
+    private async Task CambiarPeriodo(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var n))
+        {
+            meses = n;
+            reporte = null;
+            await Cargar();
+        }
+    }
+
+    // Cuotas vencidas en el periodo que ya se pagaron, sobre todas las vencidas.
+    private string CumplimientoPeriodo
+    {
+        get
+        {
+            var exigibles = reporte!.Meses.Sum(m => m.CuotasExigibles);
+            if (exigibles == 0)
+                return "Sin vencimientos";
+            var pagadas = reporte.Meses.Sum(m => m.CuotasExigiblesPagadas);
+            return $"{100.0 * pagadas / exigibles:0.#}% ({pagadas} de {exigibles})";
+        }
+    }
+
+    private async Task Imprimir() => await JS.InvokeVoidAsync("print");
+
+    // Altura de la barra proporcional al mes con mayor cobranza (máx. 200 px).
+    private int AlturaBarra(decimal valor)
+    {
+        var max = reporte!.Meses.Max(m => m.Cobrado);
+        if (max <= 0 || valor <= 0)
+            return 4;
+        return Math.Max(8, (int)Math.Round(200 * valor / max));
+    }
+
+    private static string MesCorto(ReporteMes m)
+    {
+        var texto = new DateTime(m.Anio, m.Mes, 1).ToString("MMM", Mx).TrimEnd('.');
+        return char.ToUpper(texto[0]) + texto[1..];
+    }
+
+    private static string Compacto(decimal v) =>
+        v >= 1_000_000 ? $"${v / 1_000_000:0.#}M"
+        : v >= 1_000 ? $"${v / 1_000:0.#}k"
+        : v.ToString("C0", Mx);
+
+    private static string ClaseCumplimiento(double p) =>
+        p >= 90 ? "excelente" : p >= 70 ? "bueno" : "bajo";
+
+    private static string EtiquetaCumplimiento(double p) =>
+        p >= 90 ? "Excelente" : p >= 70 ? "Bueno" : "Bajo";
+}

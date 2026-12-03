@@ -1,0 +1,27 @@
+@inject NavigationManager Nav
+@inject CreditoAmbar.Services.SesionService Sesion
+
+@code {
+
+    // Rol que exige la sección ("Admin" o "Cliente"). El rol se toma del
+    // token validado en el servidor, no de valores guardados en el navegador.
+    [Parameter]
+    public string? Rol { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        var sesion = await Sesion.ObtenerAsync();
+
+        if (sesion is null)
+        {
+            Nav.NavigateTo("/login", true);
+            return;
+        }
+
+        if (Rol is not null && sesion.Rol != Rol)
+            Nav.NavigateTo(sesion.EsAdmin ? "/home" : "/dashboardcliente", true);
+    }
+}

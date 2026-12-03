@@ -1,0 +1,123 @@
+@page "/misprestamos"
+@layout ClienteLayout
+
+@using System.Net.Http.Json
+@using CreditoAmbar.Models
+@using Blazored.LocalStorage
+
+@inject HttpClient Http
+@inject CreditoAmbar.Services.SesionService Sesion
+@inject NavigationManager Nav
+
+<div class="prestamos-container">
+
+    <h1 class="prestamos-title">
+        Mis préstamos
+    </h1>
+
+    <div class="prestamos-card">
+
+        @if (creditos.Count == 0)
+        {
+            <p>No tienes préstamos registrados.</p>
+        }
+        else
+        {
+            <table class="prestamos-table">
+
+                <thead>
+                    <tr>
+                        <th>Monto</th>
+                        <th>Semanas</th>
+                        <th>Estado</th>
+                        <th>Saldo</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var credito in creditos)
+                    {
+                        <tr>
+
+                            <td>
+                                $@credito.MontoSolicitado.ToString("N2")
+                            </td>
+
+                            <td>
+                                @credito.Semanas
+                            </td>
+
+                            <td>
+
+                                @if (credito.Estado == "Aprobado")
+                                {
+                                    <span class="estado-aprobado">
+                                        Aprobado
+                                    </span>
+                                }
+                                else if (credito.Estado == "Liquidado")
+                                {
+                                    <span class="estado-liquidado">
+                                        Liquidado
+                                    </span>
+                                }
+                                else if (credito.Estado == "Pendiente")
+                                {
+                                    <span class="estado-pendiente">
+                                        Pendiente
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="estado-rechazado">
+                                        Rechazado
+                                    </span>
+                                }
+
+                            </td>
+
+                            <td>
+                                $@credito.SaldoPendiente.ToString("N2")
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+        }
+
+    </div>
+
+</div>
+
+@code {
+
+    List<CreditoResumen> creditos = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var clienteId =
+                (await Sesion.ObtenerAsync())?.ClienteId ?? 0;
+
+            if (clienteId <= 0)
+            {
+                Nav.NavigateTo("/login", true);
+                return;
+            }
+
+            // Solo los créditos de este cliente, filtrados en el servidor.
+            creditos =
+                await Http.GetFromJsonAsync<List<CreditoResumen>>(
+                    $"api/creditos?clienteId={clienteId}")
+                ?? new();
+
+            StateHasChanged();
+        }
+    }
+
+}

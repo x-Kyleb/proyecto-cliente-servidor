@@ -1,0 +1,66 @@
+﻿.prestamos-container {
+    padding: 30px;
+}
+
+.prestamos-title {
+    color: white;
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 25px;
+}
+
+.prestamos-card {
+    background: #121f3d;
+    border-radius: 20px;
+    padding: 25px;
+    box-shadow: 0 10px 25px rgba(0,0,0,.2);
+}
+
+.prestamos-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+    .prestamos-table thead {
+        background: #1e2d52;
+    }
+
+    .prestamos-table th {
+        color: white;
+        padding: 15px;
+        text-align: left;
+    }
+
+    .prestamos-table td {
+        padding: 15px;
+        color: white;
+        border-bottom: 1px solid #2d3d63;
+    }
+
+.estado-aprobado {
+    background: #28a745;
+    color: white;
+    padding: 6px 14px;
+    border-radius: 20px;
+}
+
+.estado-pendiente {
+    background: #ffc107;
+    color: black;
+    padding: 6px 14px;
+    border-radius: 20px;
+}
+
+.estado-rechazado {
+    background: #dc3545;
+    color: white;
+    padding: 6px 14px;
+    border-radius: 20px;
+}
+
+.estado-liquidado {
+    background: #2563EB;
+    color: white;
+    padding: 6px 14px;
+    border-radius: 20px;
+}

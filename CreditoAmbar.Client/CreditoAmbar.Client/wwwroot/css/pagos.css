@@ -1,0 +1,192 @@
+﻿.pagos-container {
+    width: 100%;
+    color: white;
+}
+
+
+
+.pagos-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+    .pagos-header h1 {
+        font-size: 30px;
+        margin-bottom: 5px;
+    }
+
+    .pagos-header p {
+        color: #94A3B8;
+    }
+
+
+.nuevo-pago-btn {
+    background: #22C55E;
+    border: none;
+    color: white;
+    padding: 14px 22px;
+    border-radius: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+
+
+.pagos-cards {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.pago-card {
+    background: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 20px;
+    padding: 22px;
+}
+
+    .pago-card span {
+        color: #94A3B8;
+        font-size: 14px;
+    }
+
+    .pago-card h2 {
+        font-size: 32px;
+        margin: 10px 0;
+    }
+
+.positivo {
+    color: #22C55E;
+}
+
+.negativo {
+    color: #EF4444;
+}
+
+
+
+.pagos-table-card {
+    background: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 22px;
+    padding: 25px;
+    overflow-x: auto;
+}
+
+.pagos-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+    .pagos-table th {
+        text-align: left;
+        color: #94A3B8;
+        padding-bottom: 18px;
+    }
+
+    .pagos-table td {
+        padding: 18px 0;
+        border-top: 1px solid #334155;
+    }
+
+
+.estado {
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.completado {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.pendiente {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.vencido {
+    background: #FEE2E2;
+    color: #991B1B;
+}
+
+
+
+.acciones {
+    display: flex;
+    gap: 10px;
+}
+
+.view-btn,
+.ticket-btn {
+    width: 38px;
+    height: 38px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    color: white;
+}
+
+.view-btn {
+    background: #0EA5E9;
+}
+
+.ticket-btn {
+    background: #8B5CF6;
+}
+
+
+.pagos-table tbody tr:hover {
+    background: rgba(255,255,255,.02);
+}
+
+
+@media(max-width:1200px) {
+
+    .pagos-cards {
+        grid-template-columns: repeat(2,1fr);
+    }
+}
+
+@media(max-width:768px) {
+
+    .pagos-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .pagos-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 20px;
+    }
+}
+
+.pagos-container {
+    color: white;
+}
+
+.pagos-table th,
+.pagos-table td {
+    padding-right: 14px;
+}
+
+.pago-card p {
+    color: #94A3B8;
+}
+
+    .pago-card p.positivo {
+        color: #22C55E;
+    }
+
+    .pago-card p.negativo {
+        color: #EF4444;
+    }
+
+.pago-card p::first-letter {
+    text-transform: uppercase;
+}

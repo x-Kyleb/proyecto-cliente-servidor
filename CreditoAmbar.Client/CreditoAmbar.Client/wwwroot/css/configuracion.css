@@ -1,0 +1,126 @@
+﻿.config-container {
+    width: 100%;
+    color: white;
+}
+
+.config-header {
+    margin-bottom: 30px;
+}
+
+    .config-header h1 {
+        font-size: 32px;
+        margin-bottom: 5px;
+    }
+
+    .config-header p {
+        color: #94A3B8;
+    }
+
+
+.config-grid {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 22px;
+}
+
+
+.config-card {
+    background: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 24px;
+    padding: 30px;
+    transition: .25s ease;
+}
+
+    .config-card:hover {
+        transform: translateY(-5px);
+        border-color: #3B82F6;
+        box-shadow: 0 20px 40px rgba(0,0,0,.25);
+    }
+
+
+.card-icon {
+    width: 65px;
+    height: 65px;
+    border-radius: 18px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 20px;
+    font-size: 28px;
+}
+
+.blue {
+    background: rgba(59,130,246,.2);
+    color: #60A5FA;
+}
+
+.green {
+    background: rgba(34,197,94,.2);
+    color: #4ADE80;
+}
+
+.red {
+    background: rgba(239,68,68,.2);
+    color: #F87171;
+}
+
+.yellow {
+    background: rgba(245,158,11,.2);
+    color: #FBBF24;
+}
+
+.purple {
+    background: rgba(168,85,247,.2);
+    color: #C084FC;
+}
+
+.cyan {
+    background: rgba(6,182,212,.2);
+    color: #22D3EE;
+}
+
+
+
+.config-card h3 {
+    font-size: 24px;
+    margin-bottom: 12px;
+}
+
+.config-card p {
+    color: #94A3B8;
+    margin-bottom: 25px;
+    line-height: 1.5;
+}
+
+
+.config-card button {
+    width: 100%;
+    border: none;
+    background: #2563EB;
+    color: white;
+    padding: 14px;
+    border-radius: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s ease;
+}
+
+    .config-card button:hover {
+        background: #1D4ED8;
+    }
+
+
+@media(max-width:1200px) {
+
+    .config-grid {
+        grid-template-columns: repeat(2,1fr);
+    }
+}
+
+@media(max-width:768px) {
+
+    .config-grid {
+        grid-template-columns: 1fr;
+    }
+}

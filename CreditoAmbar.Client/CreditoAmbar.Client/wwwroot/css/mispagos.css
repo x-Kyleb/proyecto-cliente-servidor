@@ -1,0 +1,65 @@
+﻿.pagos-cliente-container {
+    padding: 30px;
+}
+
+.pagos-cliente-title {
+    color: white;
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 25px;
+}
+
+.pagos-cliente-card {
+    background: #121f3d;
+    border-radius: 20px;
+    padding: 25px;
+    box-shadow: 0 10px 25px rgba(0,0,0,.2);
+}
+
+.pagos-cliente-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+    .pagos-cliente-table thead {
+        background: #1e2d52;
+    }
+
+    .pagos-cliente-table th {
+        color: white;
+        padding: 15px;
+        text-align: left;
+    }
+
+    .pagos-cliente-table td {
+        padding: 15px;
+        color: white;
+        border-bottom: 1px solid #2d3d63;
+    }
+
+.pagado {
+    background: #28a745;
+    color: white;
+    padding: 6px 14px;
+    border-radius: 20px;
+}
+
+.pendiente {
+    background: #ffc107;
+    color: black;
+    padding: 6px 14px;
+    border-radius: 20px;
+}
+
+.vencida {
+    background: #DC2626;
+    color: white;
+    padding: 6px 14px;
+    border-radius: 20px;
+}
+
+.sin-cuotas {
+    color: #CBD5E1;
+    text-align: center;
+    margin: 10px 0;
+}

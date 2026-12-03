@@ -1,0 +1,26 @@
+# Compilación
+bin/
+obj/
+*.user
+*.suo
+
+# Visual Studio / herramientas locales
+.vs/
+.vscode/
+.claude/
+
+# Configuración local con contraseñas (no se sube)
+appsettings.Development.json
+appsettings.*.local.json
+
+# Respaldos y paquetes generados
+*.sql
+*.zip
+
+# Material de trabajo que no forma parte de la entrega
+Evidencias_Auditoria/
+Arquitectura/
+Segundo_Avance_capturas/
+Avance CreditoAmbar.docx
+Documentacion credito.docx
+~$*

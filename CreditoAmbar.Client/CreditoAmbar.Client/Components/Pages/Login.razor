@@ -1,0 +1,102 @@
+@page "/login"
+@layout LoginLayout
+
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject CreditoAmbar.Services.SesionService Sesion
+
+<div class="login-container">
+
+    <div class="login-card">
+
+        <h1>Aplicacion Financiera</h1>
+
+        <p>Sistema Financiero</p>
+
+        <input type="text"
+               placeholder="Usuario"
+               @bind="login.Username" />
+
+        <input type="password"
+               placeholder="Contraseña"
+               @bind="login.Password" />
+
+        <button @onclick="IniciarSesion">
+            Iniciar Sesión
+        </button>
+
+        @if (!string.IsNullOrEmpty(error))
+        {
+            <div class="error-box">
+                @error
+            </div>
+        }
+
+        <div style="margin-top:20px; text-align:center;">
+
+            <a href="/registrocliente">
+                Registrarse como cliente
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+@code {
+
+    LoginRequest login = new();
+
+    // Entrar a la pantalla de login cierra cualquier sesión anterior.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await Sesion.CerrarAsync();
+    }
+
+    string error = "";
+
+    async Task IniciarSesion()
+    {
+        var response =
+            await Http.PostAsJsonAsync(
+                "/api/login",
+                login);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var result =
+                await response.Content
+                    .ReadFromJsonAsync<TokenResponse>();
+
+            // Solo se guarda el token; el rol se obtiene de él, validado
+            // en el servidor, cada vez que se abre una página.
+            await Sesion.IniciarAsync(result!.Token);
+
+            Nav.NavigateTo(
+                result.Rol == "Cliente" ? "/dashboardcliente" : "/home",
+                true);
+        }
+        else
+        {
+            error = "Usuario o contraseña incorrectos";
+        }
+    }
+
+    public class LoginRequest
+    {
+        public string Username { get; set; } = "";
+
+        public string Password { get; set; } = "";
+    }
+
+  public class TokenResponse
+{
+    public string Token { get; set; } = "";
+
+    public string Rol { get; set; } = "";
+
+    public int ClienteId { get; set; }
+}
+}

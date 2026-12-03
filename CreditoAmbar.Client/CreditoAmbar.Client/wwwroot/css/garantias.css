@@ -1,0 +1,413 @@
+﻿.garantias-container {
+    width: 100%;
+    color: white;
+}
+
+
+.garantias-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+    .garantias-header h1 {
+        font-size: 36px;
+    }
+
+    .garantias-header p {
+        color: #94A3B8;
+        margin-top: 5px;
+    }
+
+
+
+.add-btn {
+    background: #2563EB;
+    border: none;
+    color: white;
+    padding: 14px 22px;
+    border-radius: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s ease;
+}
+
+    .add-btn:hover {
+        background: #1D4ED8;
+    }
+
+
+
+.garantias-grid {
+    display: grid;
+    grid-template-columns: repeat(2,1fr);
+    gap: 25px;
+}
+
+
+
+.garantia-card {
+    background: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 24px;
+    padding: 24px;
+}
+
+
+
+.garantia-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+    .garantia-top h3 {
+        font-size: 24px;
+    }
+
+    .garantia-top span {
+        color: #94A3B8;
+    }
+
+
+
+.status {
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.active {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.review {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+
+
+.garantia-info {
+    display: grid;
+    grid-template-columns: repeat(2,1fr);
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.info-item {
+    background: #0F172A;
+    padding: 18px;
+    border-radius: 16px;
+}
+
+    .info-item span {
+        color: #94A3B8;
+        display: block;
+        margin-bottom: 8px;
+        font-size: 14px;
+    }
+
+    .info-item strong {
+        font-size: 16px;
+    }
+
+
+
+.garantia-images {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+    .garantia-images img {
+        width: 100%;
+        height: 110px;
+        object-fit: cover;
+        border-radius: 16px;
+        border: 1px solid #334155;
+    }
+
+
+
+.garantia-actions {
+    display: flex;
+    gap: 15px;
+}
+
+.view-btn,
+.map-btn {
+    flex: 1;
+    border: none;
+    padding: 14px;
+    border-radius: 14px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: .2s ease;
+}
+
+.view-btn {
+    background: #2563EB;
+    color: white;
+}
+
+    .view-btn:hover {
+        background: #1D4ED8;
+    }
+
+.map-btn {
+    background: #0F172A;
+    color: white;
+    border: 1px solid #334155;
+}
+
+    .map-btn:hover {
+        background: #1E293B;
+    }
+
+
+
+@media(max-width:1100px) {
+
+    .garantias-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.65);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    backdrop-filter: blur(5px);
+}
+
+
+
+.details-modal {
+    width: 950px;
+    max-width: 95%;
+    background: #0F172A;
+    border: 1px solid #334155;
+    border-radius: 30px;
+    padding: 30px;
+    animation: modalShow .25s ease;
+}
+
+
+
+@keyframes modalShow {
+
+    from {
+        opacity: 0;
+        transform: scale(.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+    .modal-header h2 {
+        font-size: 32px;
+        color: white;
+    }
+
+    .modal-header p {
+        color: #94A3B8;
+        margin-top: 5px;
+    }
+
+
+
+.close-btn {
+    width: 45px;
+    height: 45px;
+    border: none;
+    border-radius: 12px;
+    background: #1E293B;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+
+
+.modal-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+}
+
+
+.modal-info {
+    display: grid;
+    gap: 15px;
+}
+
+.modal-card {
+    background: #1E293B;
+    border: 1px solid #334155;
+    padding: 20px;
+    border-radius: 18px;
+}
+
+    .modal-card span {
+        color: #94A3B8;
+        display: block;
+        margin-bottom: 8px;
+    }
+
+    .modal-card strong {
+        color: white;
+        font-size: 18px;
+    }
+
+
+
+.modal-images {
+    display: grid;
+    gap: 15px;
+}
+
+    .modal-images img {
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+        border-radius: 20px;
+        border: 1px solid #334155;
+    }
+
+
+/* ---------- CRUD de garantías y avales ---------- */
+
+.garantias-container {
+    color: white;
+}
+
+.expediente-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+}
+
+.pestanas {
+    display: flex;
+    gap: 8px;
+    background: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 6px;
+}
+
+.pestana {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: none;
+    background: transparent;
+    color: #94A3B8;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+    .pestana.activa {
+        background: #2563EB;
+        color: white;
+    }
+
+.contador {
+    background: rgba(255,255,255,.12);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 12px;
+}
+
+.filtros {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+    .filtros .search-clientes {
+        width: 260px;
+    }
+
+.filtro-select {
+    background: #1E293B;
+    border: 1px solid #334155;
+    color: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    max-width: 340px;
+}
+
+.garantia-descripcion {
+    color: #CBD5E1;
+    margin: 0 0 18px;
+    line-height: 1.45;
+}
+
+.status.liberada {
+    background: #334155;
+    color: #CBD5E1;
+}
+
+.sin-fotos {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 110px;
+    margin-bottom: 25px;
+    border: 1px dashed #334155;
+    border-radius: 16px;
+    color: #64748B;
+}
+
+    .sin-fotos.grande {
+        height: 180px;
+        margin-bottom: 0;
+    }
+
+.garantia-actions {
+    align-items: center;
+}
+
+    .garantia-actions .acciones .edit-btn,
+    .garantia-actions .acciones .delete-btn {
+        width: 46px;
+        height: 46px;
+    }
+
+.aval-avatar {
+    background: #7C3AED;
+}
+
+.details-modal .close-btn {
+    flex-shrink: 0;
+}

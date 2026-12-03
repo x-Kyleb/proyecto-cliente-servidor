@@ -1,0 +1,150 @@
+@inherits LayoutComponentBase
+@using System.Net.Http.Json
+@using CreditoAmbar.Models
+@inject CreditoAmbar.Services.SesionService Sesion
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<CreditoAmbar.Client.Components.Pages.AuthGuard Rol="Admin" />
+
+<div class="main-layout">
+
+    
+    <aside class="sidebar">
+
+        <div class="logo-area">
+            <h1>Financiero<br />ÁMBAR</h1>
+            <p>Sistema financiero</p>
+        </div>
+
+        <div class="menu-section">
+            <span class="menu-title">PRINCIPAL</span>
+
+            <NavLink href="/home" class="menu-link">
+                <i class="bi bi-grid"></i>
+                Dashboard
+            </NavLink>
+
+            <NavLink href="/clientes" class="menu-link">
+                <i class="bi bi-people"></i>
+                Clientes
+            </NavLink>
+
+            <NavLink href="/creditos" class="menu-link">
+                <i class="bi bi-credit-card"></i>
+                Créditos
+            </NavLink>
+
+            <NavLink href="/pagos" class="menu-link">
+                <i class="bi bi-cash"></i>
+                Pagos
+            </NavLink>
+        </div>
+
+        <div class="menu-section">
+            <span class="menu-title">EXPEDIENTES</span>
+
+            <NavLink href="/garantias" class="menu-link">
+                <i class="bi bi-box"></i>
+                Garantías
+            </NavLink>
+
+            <NavLink href="/reportes" class="menu-link">
+                <i class="bi bi-bar-chart"></i>
+                Reportes
+            </NavLink>
+
+            <NavLink href="/configuracion" class="menu-link">
+                <i class="bi bi-gear"></i>
+                Configuración
+            </NavLink>
+        </div>
+
+       
+        <div class="menu-section">
+
+            <NavLink href="/logout" class="menu-link">
+                <i class="bi bi-box-arrow-right"></i>
+                Cerrar Sesión
+            </NavLink>
+
+        </div>
+
+    </aside>
+    
+
+    
+    <div class="content-wrapper">
+
+       
+        <header class="topbar">
+
+            <div class="search-box">
+                <input type="text"
+                       placeholder="Buscar clientes..."
+                       title="Escribe un nombre, usuario o teléfono y presiona Enter"
+                       @bind="busqueda"
+                       @bind:event="oninput"
+                       @onkeydown="Buscar" />
+            </div>
+
+            <div class="topbar-right">
+                <a class="alert-pill" href="/pagos"
+                   title="@(alertas is null ? "" : $"{alertas.CuotasVencidas} cuotas vencidas · {alertas.SolicitudesPendientes} solicitudes por aprobar")">
+                    🔔 @(alertas is null ? "…" : $"{alertas.Total} {(alertas.Total == 1 ? "alerta" : "alertas")}")
+                </a>
+
+                <div class="user-pill">
+                    👤 @(usuario ?? "…")
+                </div>
+            </div>
+
+        </header>
+
+       
+        <main class="page-body">
+            @Body
+        </main>
+
+    </div>
+
+</div>
+
+@code {
+
+    private string? usuario;
+    private AlertasData? alertas;
+    private string busqueda = string.Empty;
+
+    // Datos reales de la sesión y de la cobranza para la barra superior.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        var sesion = await Sesion.ObtenerAsync();
+
+        if (sesion is not { EsAdmin: true })
+            return; // AuthGuard se encarga de redirigir.
+
+        usuario = sesion.Username;
+
+        try
+        {
+            alertas = await Http.GetFromJsonAsync<AlertasData>("api/dashboard/alertas");
+        }
+        catch (HttpRequestException)
+        {
+            alertas = null;
+        }
+
+        StateHasChanged();
+    }
+
+    // Enter: abre Clientes filtrado por el texto escrito.
+    private void Buscar(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(busqueda))
+            Nav.NavigateTo($"/clientes?buscar={Uri.EscapeDataString(busqueda.Trim())}");
+    }
+}

@@ -1,0 +1,106 @@
+@page "/registro"
+@layout CreditoAmbar.Client.Components.Layout.LoginLayout
+
+@using System.Net.Http.Json
+@using CreditoAmbar.Models
+
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<div class="registro-page">
+
+    <div class="registro-card">
+
+        <h1>Crear Cuenta</h1>
+
+        <p>
+            Regístrate para solicitar préstamos
+        </p>
+
+        <EditForm Model="cliente" OnValidSubmit="Registrar">
+
+            <div class="form-group">
+
+                <label>Nombre completo</label>
+
+                <InputText @bind-Value="cliente.Nombre"
+                           class="form-input" />
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Teléfono</label>
+
+                <InputText @bind-Value="cliente.Telefono"
+                           class="form-input" />
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Dirección</label>
+
+                <InputText @bind-Value="cliente.Direccion"
+                           class="form-input" />
+
+            </div>
+
+            <div class="form-group">
+
+                <label>INE</label>
+
+                <InputText @bind-Value="cliente.INE"
+                           class="form-input" />
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Usuario</label>
+
+                <InputText @bind-Value="cliente.Username"
+                           class="form-input" />
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Contraseña</label>
+
+                <InputText type="password"
+                           @bind-Value="cliente.Password"
+                           class="form-input" />
+
+            </div>
+
+            <button type="submit" class="registro-btn">
+
+                Registrarme
+
+            </button>
+
+        </EditForm>
+
+    </div>
+
+</div>
+
+@code {
+
+    Cliente cliente = new();
+
+    async Task Registrar()
+    {
+        var response =
+            await Http.PostAsJsonAsync(
+                "api/registro",
+                cliente);
+
+        if (response.IsSuccessStatusCode)
+        {
+            Nav.NavigateTo("/login");
+        }
+    }
+
+}

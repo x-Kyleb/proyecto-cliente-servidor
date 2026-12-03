@@ -1,0 +1,159 @@
+@page "/dashboardcliente"
+@layout ClienteLayout
+@using System.Globalization
+@using System.Net.Http.Json
+@using CreditoAmbar.Models
+
+@inject CreditoAmbar.Services.SesionService Sesion
+@inject NavigationManager Nav
+@inject HttpClient Http
+
+@if (!cargado)
+{
+    <p>Cargando...</p>
+    return;
+}
+
+<div class="cliente-dashboard">
+
+    <div class="cliente-top">
+
+        <div>
+            <h1>Bienvenido@(string.IsNullOrEmpty(nombre) ? "" : $", {nombre}")</h1>
+            <p>Panel financiero del cliente</p>
+        </div>
+
+        <button class="logout-btn"
+                @onclick="Logout">
+            Cerrar sesión
+        </button>
+
+    </div>
+
+    <div class="cliente-grid">
+
+        <div class="cliente-card">
+            <span>Créditos activos</span>
+            <h2>@creditosActivos</h2>
+            <p class="cliente-card-nota">
+                @if (solicitudesPendientes > 0)
+                {
+                    @($"{solicitudesPendientes} {(solicitudesPendientes == 1 ? "solicitud" : "solicitudes")} en revisión")
+                }
+                else if (liquidados > 0)
+                {
+                    @($"{liquidados} {(liquidados == 1 ? "crédito liquidado" : "créditos liquidados")}")
+                }
+                else
+                {
+                    @("Sin solicitudes en revisión")
+                }
+            </p>
+        </div>
+
+        <div class="cliente-card">
+            <span>Saldo pendiente</span>
+            <h2>@saldo.ToString("C2", Mx)</h2>
+            <p class="cliente-card-nota">@cuotasPendientes cuotas por pagar</p>
+        </div>
+
+        <div class="cliente-card @(proximo?.Vencida == true ? "atrasado" : "")">
+            <span>Próximo pago</span>
+            @if (proximo is null)
+            {
+                <h2>—</h2>
+                <p class="cliente-card-nota">No tienes cuotas pendientes</p>
+            }
+            else
+            {
+                <h2>@proximo.Monto.ToString("C2", Mx)</h2>
+                <p class="cliente-card-nota">
+                    @(proximo.Vencida ? "Venció el" : "Vence el")
+                    @proximo.FechaLimite.ToString("dddd dd 'de' MMMM", Mx)
+                    · crédito #@proximo.CreditoId
+                </p>
+            }
+        </div>
+
+    </div>
+
+    <div class="acciones-grid">
+
+        <button class="action-card"
+                @onclick='() => Nav.NavigateTo("/solicitarprestamo")'>
+            💰 Solicitar préstamo
+        </button>
+
+        <button class="action-card"
+                @onclick='() => Nav.NavigateTo("/misprestamos")'>
+            📋 Mis préstamos
+        </button>
+
+        <button class="action-card"
+                @onclick='() => Nav.NavigateTo("/mispagos")'>
+            📅 Ver pagos
+        </button>
+
+        <button class="action-card"
+                @onclick='() => Nav.NavigateTo("/realizarpago")'>
+            💳 Realizar pago
+        </button>
+
+    </div>
+
+</div>
+
+@code {
+
+    private static readonly CultureInfo Mx = new("es-MX");
+
+    private bool cargado;
+    private string nombre = string.Empty;
+    private int creditosActivos;
+    private int solicitudesPendientes;
+    private int liquidados;
+    private decimal saldo;
+    private int cuotasPendientes;
+    private PagoResumen? proximo;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        var sesion = await Sesion.ObtenerAsync();
+
+        if (sesion is not { EsCliente: true })
+        {
+            Nav.NavigateTo("/login", true);
+            return;
+        }
+
+        // Ambas consultas las filtra el servidor con el cliente del token.
+        var tCreditos = Http.GetFromJsonAsync<List<CreditoResumen>>("api/creditos");
+        var tPagos = Http.GetFromJsonAsync<List<PagoResumen>>($"api/pagos/cliente/{sesion.ClienteId}");
+
+        var creditos = await tCreditos ?? new();
+        var pagos = await tPagos ?? new();
+
+        nombre = creditos.FirstOrDefault()?.ClienteNombre.Split(' ')[0] ?? sesion.Username;
+        creditosActivos = creditos.Count(c => c.Estado == ReglasCredito.EstadoAprobado);
+        solicitudesPendientes = creditos.Count(c => c.Estado == ReglasCredito.EstadoPendiente);
+        liquidados = creditos.Count(c => c.Estado == ReglasCredito.EstadoLiquidado);
+        saldo = creditos.Where(c => c.Estado == ReglasCredito.EstadoAprobado).Sum(c => c.SaldoPendiente);
+
+        var pendientes = pagos.Where(p => !p.Pagado).ToList();
+        cuotasPendientes = pendientes.Count;
+        proximo = pendientes.OrderBy(p => p.FechaLimite).FirstOrDefault();
+
+        cargado = true;
+        StateHasChanged();
+    }
+
+    async Task Logout()
+    {
+        await Sesion.CerrarAsync();
+
+        Nav.NavigateTo("/login", true);
+    }
+}

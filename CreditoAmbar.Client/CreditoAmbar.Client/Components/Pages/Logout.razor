@@ -1,0 +1,21 @@
+@page "/logout"
+@layout CreditoAmbar.Client.Components.Layout.LoginLayout
+
+@inject NavigationManager Nav
+@inject CreditoAmbar.Services.SesionService Sesion
+
+<h3>Cerrando sesión...</h3>
+
+@code {
+
+    // Borra el token y cualquier dato de sesión guardado en el navegador.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        await Sesion.CerrarAsync();
+
+        Nav.NavigateTo("/login", true);
+    }
+}

@@ -1,0 +1,807 @@
+@page "/garantias"
+@using System.Net.Http.Json
+@using CreditoAmbar.Models
+@inject CreditoAmbar.Services.SesionService Sesion
+@inject NavigationManager Nav
+@inject HttpClient Http
+
+<div class="garantias-container">
+
+    <div class="garantias-header">
+
+        <div>
+            <h1>Garantías y avales</h1>
+            <p>Respaldo de los créditos: bienes en garantía y personas que avalan</p>
+        </div>
+
+        @if (pestana == Pestana.Garantias)
+        {
+            <button class="add-btn" @onclick="NuevaGarantia">
+                <i class="bi bi-plus-circle"></i>
+                Nueva garantía
+            </button>
+        }
+        else
+        {
+            <button class="add-btn" @onclick="NuevoAval">
+                <i class="bi bi-person-plus"></i>
+                Nuevo aval
+            </button>
+        }
+
+    </div>
+
+    @if (!string.IsNullOrEmpty(mensajeExito))
+    {
+        <div class="alerta alerta-exito">
+            <i class="bi bi-check-circle-fill"></i>
+            @mensajeExito
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(mensajeError))
+    {
+        <div class="alerta alerta-error">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            @mensajeError
+        </div>
+    }
+
+    <div class="expediente-toolbar">
+
+        <div class="pestanas">
+            <button class="pestana @(pestana == Pestana.Garantias ? "activa" : "")"
+                    @onclick="() => CambiarPestana(Pestana.Garantias)">
+                <i class="bi bi-box-seam"></i>
+                Bienes en garantía
+                <span class="contador">@garantias.Count</span>
+            </button>
+            <button class="pestana @(pestana == Pestana.Avales ? "activa" : "")"
+                    @onclick="() => CambiarPestana(Pestana.Avales)">
+                <i class="bi bi-people"></i>
+                Avales
+                <span class="contador">@avales.Count</span>
+            </button>
+        </div>
+
+        <div class="filtros">
+            <select class="filtro-select" @bind="filtroCredito">
+                <option value="0">Todos los créditos</option>
+                @foreach (var c in creditos)
+                {
+                    <option value="@c.Id">@EtiquetaCredito(c)</option>
+                }
+            </select>
+
+            <div class="search-clientes">
+                <i class="bi bi-search"></i>
+                <input type="text"
+                       placeholder="Buscar..."
+                       @bind="busqueda"
+                       @bind:event="oninput" />
+            </div>
+        </div>
+
+    </div>
+
+    @if (cargando)
+    {
+        <p class="vacio">Cargando expedientes...</p>
+    }
+    else if (pestana == Pestana.Garantias)
+    {
+        @if (!GarantiasFiltradas.Any())
+        {
+            <div class="clientes-table-card">
+                <p class="vacio">
+                    @(garantias.Count == 0
+                        ? "No hay garantías registradas. Usa «Nueva garantía» para agregar la primera."
+                        : "Ninguna garantía coincide con el filtro.")
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="garantias-grid">
+
+                @foreach (var g in GarantiasFiltradas)
+                {
+                    var fotos = Fotos(g.Fotografias);
+
+                    <div class="garantia-card">
+
+                        <div class="garantia-top">
+                            <div>
+                                <h3>@g.Tipo</h3>
+                                <span>Crédito #@g.Credito.Id · @g.Credito.Cliente</span>
+                            </div>
+                            <div class="status @ClaseEstado(g.Estado)">@g.Estado</div>
+                        </div>
+
+                        <p class="garantia-descripcion">@g.Descripcion</p>
+
+                        <div class="garantia-info">
+                            <div class="info-item">
+                                <span>Valor estimado</span>
+                                <strong>$@g.ValorEstimado.ToString("N2")</strong>
+                            </div>
+                            <div class="info-item">
+                                <span>Monto del crédito</span>
+                                <strong>$@g.Credito.MontoSolicitado.ToString("N2")</strong>
+                            </div>
+                            <div class="info-item">
+                                <span>Cobertura</span>
+                                <strong>@Cobertura(g)</strong>
+                            </div>
+                            <div class="info-item">
+                                <span>Estado del crédito</span>
+                                <strong>@g.Credito.Estado</strong>
+                            </div>
+                        </div>
+
+                        @if (fotos.Count > 0)
+                        {
+                            <div class="garantia-images">
+                                @foreach (var url in fotos.Take(3))
+                                {
+                                    <img src="@url" alt="@g.Tipo" />
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="sin-fotos">
+                                <i class="bi bi-image"></i>
+                                Sin fotografías
+                            </div>
+                        }
+
+                        <div class="garantia-actions">
+                            <button class="view-btn" @onclick="() => garantiaDetalle = g">
+                                <i class="bi bi-eye"></i>
+                                Ver detalles
+                            </button>
+                            <div class="acciones">
+                                <button class="edit-btn" title="Editar" @onclick="() => EditarGarantia(g)">
+                                    <i class="bi bi-pencil-fill"></i>
+                                </button>
+                                <button class="delete-btn" title="Eliminar"
+                                        @onclick="() => ConfirmarEliminar(Pestana.Garantias, g.Id, g.Tipo)">
+                                    <i class="bi bi-trash-fill"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                }
+
+            </div>
+        }
+    }
+    else
+    {
+        <div class="clientes-table-card">
+
+            @if (!AvalesFiltrados.Any())
+            {
+                <p class="vacio">
+                    @(avales.Count == 0
+                        ? "No hay avales registrados. Usa «Nuevo aval» para agregar el primero."
+                        : "Ningún aval coincide con el filtro.")
+                </p>
+            }
+            else
+            {
+                <table class="clientes-table">
+                    <thead>
+                        <tr>
+                            <th>Aval</th>
+                            <th>Relación</th>
+                            <th>Teléfono</th>
+                            <th>Dirección</th>
+                            <th>Crédito que respalda</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in AvalesFiltrados)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="cliente-info">
+                                        <div class="cliente-avatar aval-avatar">@Iniciales(a.Nombre)</div>
+                                        <h4>@a.Nombre</h4>
+                                    </div>
+                                </td>
+                                <td>@a.Relacion</td>
+                                <td>@a.Telefono</td>
+                                <td>@a.Direccion</td>
+                                <td>
+                                    <strong>#@a.Credito.Id · @a.Credito.Cliente</strong>
+                                    <div class="cliente-usuario">$@a.Credito.MontoSolicitado.ToString("N2") · @a.Credito.Estado</div>
+                                </td>
+                                <td>
+                                    <div class="acciones">
+                                        <button class="edit-btn" title="Editar" @onclick="() => EditarAval(a)">
+                                            <i class="bi bi-pencil-fill"></i>
+                                        </button>
+                                        <button class="delete-btn" title="Eliminar"
+                                                @onclick="() => ConfirmarEliminar(Pestana.Avales, a.Id, a.Nombre)">
+                                            <i class="bi bi-trash-fill"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+
+        </div>
+    }
+
+</div>
+
+
+@* ---------- Formulario de garantía ---------- *@
+@if (formGarantia is not null)
+{
+    <div class="map-modal">
+        <div class="map-card form-card">
+
+            <div class="map-header">
+                <h2>@(formGarantia.Id == 0 ? "Nueva garantía" : "Editar garantía")</h2>
+                <button class="close-btn" @onclick="CerrarFormularios"><i class="bi bi-x-lg"></i></button>
+            </div>
+
+            @if (!string.IsNullOrEmpty(errorFormulario))
+            {
+                <div class="alerta alerta-error">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    @errorFormulario
+                </div>
+            }
+
+            <div class="form-grid">
+
+                <div class="form-field full">
+                    <label>Crédito que respalda</label>
+                    <select @bind="formGarantia.CreditoId">
+                        <option value="0">Selecciona un crédito...</option>
+                        @foreach (var c in creditos)
+                        {
+                            <option value="@c.Id">@EtiquetaCredito(c)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label>Tipo de bien</label>
+                    <select @bind="formGarantia.Tipo">
+                        <option value="">Selecciona...</option>
+                        @foreach (var t in TiposBien)
+                        {
+                            <option value="@t">@t</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label>Estado de la garantía</label>
+                    <select @bind="formGarantia.Estado">
+                        @foreach (var e in EstadosGarantia)
+                        {
+                            <option value="@e">@e</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-field full">
+                    <label>Valor estimado (MXN)</label>
+                    <input type="number" min="0" step="100" @bind="formGarantia.ValorEstimado" />
+                </div>
+
+                <div class="form-field full">
+                    <label>Descripción</label>
+                    <textarea rows="3" @bind="formGarantia.Descripcion"
+                              placeholder="Marca, modelo, número de serie, ubicación, condiciones..."></textarea>
+                </div>
+
+                <div class="form-field full">
+                    <label>Fotografías (una URL por línea, opcional)</label>
+                    <textarea rows="3" @bind="formGarantia.Fotografias"
+                              placeholder="https://..."></textarea>
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+                <button class="btn-secundario" @onclick="CerrarFormularios">Cancelar</button>
+                <button class="nuevo-btn" disabled="@procesando" @onclick="GuardarGarantia">
+                    @(procesando ? "Guardando..." : formGarantia.Id == 0 ? "Registrar garantía" : "Guardar cambios")
+                </button>
+            </div>
+
+        </div>
+    </div>
+}
+
+
+@* ---------- Formulario de aval ---------- *@
+@if (formAval is not null)
+{
+    <div class="map-modal">
+        <div class="map-card form-card">
+
+            <div class="map-header">
+                <h2>@(formAval.Id == 0 ? "Nuevo aval" : "Editar aval")</h2>
+                <button class="close-btn" @onclick="CerrarFormularios"><i class="bi bi-x-lg"></i></button>
+            </div>
+
+            @if (!string.IsNullOrEmpty(errorFormulario))
+            {
+                <div class="alerta alerta-error">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    @errorFormulario
+                </div>
+            }
+
+            <div class="form-grid">
+
+                <div class="form-field full">
+                    <label>Crédito que respalda</label>
+                    <select @bind="formAval.CreditoId">
+                        <option value="0">Selecciona un crédito...</option>
+                        @foreach (var c in creditos)
+                        {
+                            <option value="@c.Id">@EtiquetaCredito(c)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-field full">
+                    <label>Nombre completo</label>
+                    <input @bind="formAval.Nombre" placeholder="Nombre del aval" />
+                </div>
+
+                <div class="form-field">
+                    <label>Teléfono (10 dígitos)</label>
+                    <input @bind="formAval.Telefono" maxlength="10" placeholder="8661234567" />
+                </div>
+
+                <div class="form-field">
+                    <label>Relación con el cliente</label>
+                    <select @bind="formAval.Relacion">
+                        <option value="">Selecciona...</option>
+                        @foreach (var r in Relaciones)
+                        {
+                            <option value="@r">@r</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-field full">
+                    <label>Dirección</label>
+                    <input @bind="formAval.Direccion" placeholder="Calle, colonia y ciudad" />
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+                <button class="btn-secundario" @onclick="CerrarFormularios">Cancelar</button>
+                <button class="nuevo-btn" disabled="@procesando" @onclick="GuardarAval">
+                    @(procesando ? "Guardando..." : formAval.Id == 0 ? "Registrar aval" : "Guardar cambios")
+                </button>
+            </div>
+
+        </div>
+    </div>
+}
+
+
+@* ---------- Detalle de garantía ---------- *@
+@if (garantiaDetalle is not null)
+{
+    var fotos = Fotos(garantiaDetalle.Fotografias);
+
+    <div class="modal-overlay" @onclick="() => garantiaDetalle = null">
+        <div class="details-modal" @onclick:stopPropagation="true">
+
+            <div class="modal-header">
+                <div>
+                    <h2>@garantiaDetalle.Tipo</h2>
+                    <p>Crédito #@garantiaDetalle.Credito.Id · @garantiaDetalle.Credito.Cliente</p>
+                </div>
+                <button class="close-btn" @onclick="() => garantiaDetalle = null"><i class="bi bi-x-lg"></i></button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="modal-info">
+                    <div class="modal-card"><span>Descripción</span><strong>@garantiaDetalle.Descripcion</strong></div>
+                    <div class="modal-card"><span>Valor estimado</span><strong>$@garantiaDetalle.ValorEstimado.ToString("N2")</strong></div>
+                    <div class="modal-card"><span>Monto del crédito</span><strong>$@garantiaDetalle.Credito.MontoSolicitado.ToString("N2")</strong></div>
+                    <div class="modal-card"><span>Cobertura</span><strong>@Cobertura(garantiaDetalle)</strong></div>
+                    <div class="modal-card"><span>Estado</span><strong>@garantiaDetalle.Estado</strong></div>
+                </div>
+
+                <div class="modal-images">
+                    @if (fotos.Count == 0)
+                    {
+                        <div class="sin-fotos grande"><i class="bi bi-image"></i> Sin fotografías</div>
+                    }
+                    @foreach (var url in fotos)
+                    {
+                        <img src="@url" alt="@garantiaDetalle.Tipo" />
+                    }
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+}
+
+
+@* ---------- Confirmación de baja ---------- *@
+@if (eliminar is not null)
+{
+    <div class="map-modal">
+        <div class="map-card confirm-card">
+
+            <div class="confirm-icono"><i class="bi bi-trash-fill"></i></div>
+
+            <h2>@(eliminar.Tipo == Pestana.Garantias ? "¿Eliminar garantía?" : "¿Eliminar aval?")</h2>
+
+            <p>
+                Se eliminará <strong>@eliminar.Nombre</strong> del expediente.
+                Esta acción no se puede deshacer.
+            </p>
+
+            @if (!string.IsNullOrEmpty(errorFormulario))
+            {
+                <div class="alerta alerta-error">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    @errorFormulario
+                </div>
+            }
+
+            <div class="form-actions centrado">
+                <button class="btn-secundario" @onclick="() => eliminar = null">Cancelar</button>
+                <button class="btn-peligro" disabled="@procesando" @onclick="Eliminar">
+                    @(procesando ? "Eliminando..." : "Sí, eliminar")
+                </button>
+            </div>
+
+        </div>
+    </div>
+}
+
+
+@code {
+
+    private enum Pestana { Garantias, Avales }
+
+    private record Eliminacion(Pestana Tipo, int Id, string Nombre);
+
+    private static readonly string[] TiposBien =
+        { "Vehículo", "Inmueble", "Electrodoméstico", "Electrónico", "Joyería", "Maquinaria", "Otro" };
+
+    private static readonly string[] EstadosGarantia = { "En revisión", "Activa", "Liberada" };
+
+    private static readonly string[] Relaciones =
+        { "Familiar", "Cónyuge", "Amigo", "Compañero de trabajo", "Vecino", "Otro" };
+
+    private Pestana pestana = Pestana.Garantias;
+
+    private List<GarantiaResumen> garantias = new();
+    private List<AvalResumen> avales = new();
+    private List<CreditoReferencia> creditos = new();
+
+    private bool cargando = true;
+    private bool procesando;
+
+    private int filtroCredito;
+    private string busqueda = "";
+
+    private string mensajeExito = "";
+    private string mensajeError = "";
+    private string errorFormulario = "";
+
+    private GarantiaForm? formGarantia;
+    private AvalForm? formAval;
+    private GarantiaResumen? garantiaDetalle;
+    private Eliminacion? eliminar;
+
+    private IEnumerable<GarantiaResumen> GarantiasFiltradas =>
+        garantias.Where(g =>
+            (filtroCredito == 0 || g.Credito.Id == filtroCredito) &&
+            (string.IsNullOrWhiteSpace(busqueda) ||
+             g.Tipo.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+             g.Descripcion.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+             g.Credito.Cliente.Contains(busqueda, StringComparison.OrdinalIgnoreCase)));
+
+    private IEnumerable<AvalResumen> AvalesFiltrados =>
+        avales.Where(a =>
+            (filtroCredito == 0 || a.Credito.Id == filtroCredito) &&
+            (string.IsNullOrWhiteSpace(busqueda) ||
+             a.Nombre.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+             a.Relacion.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+             a.Credito.Cliente.Contains(busqueda, StringComparison.OrdinalIgnoreCase)));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        var sesion = await Sesion.ObtenerAsync();
+
+        if (sesion is not { EsAdmin: true })
+        {
+            Nav.NavigateTo(sesion is null ? "/login" : "/dashboardcliente", true);
+            return;
+        }
+
+        await CargarTodo();
+
+        StateHasChanged();
+    }
+
+    private async Task CargarTodo()
+    {
+        try
+        {
+            var tGarantias = Http.GetFromJsonAsync<List<GarantiaResumen>>("api/garantias");
+            var tAvales = Http.GetFromJsonAsync<List<AvalResumen>>("api/avales");
+            var tCreditos = Http.GetFromJsonAsync<List<CreditoReferencia>>("api/creditos/opciones");
+
+            garantias = await tGarantias ?? new();
+            avales = await tAvales ?? new();
+            creditos = await tCreditos ?? new();
+        }
+        catch (Exception)
+        {
+            mensajeError = "No se pudieron cargar los expedientes.";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private void CambiarPestana(Pestana p)
+    {
+        pestana = p;
+        busqueda = "";
+        LimpiarMensajes();
+    }
+
+    // ---------- Garantías ----------
+
+    private void NuevaGarantia()
+    {
+        LimpiarMensajes();
+        formGarantia = new GarantiaForm { CreditoId = filtroCredito, Estado = "En revisión" };
+    }
+
+    private void EditarGarantia(GarantiaResumen g)
+    {
+        LimpiarMensajes();
+        formGarantia = new GarantiaForm
+        {
+            Id = g.Id,
+            CreditoId = g.Credito.Id,
+            Tipo = g.Tipo,
+            Descripcion = g.Descripcion,
+            ValorEstimado = g.ValorEstimado,
+            Estado = g.Estado,
+            Fotografias = g.Fotografias
+        };
+
+        AsegurarCreditoEnLista(g.Credito);
+    }
+
+    private async Task GuardarGarantia()
+    {
+        if (formGarantia is null)
+            return;
+
+        var esNuevo = formGarantia.Id == 0;
+
+        var ok = await Enviar(esNuevo
+            ? Http.PostAsJsonAsync("api/garantias", formGarantia)
+            : Http.PutAsJsonAsync($"api/garantias/{formGarantia.Id}", formGarantia));
+
+        if (ok)
+        {
+            mensajeExito = esNuevo
+                ? $"Garantía «{formGarantia.Tipo}» registrada."
+                : $"Garantía «{formGarantia.Tipo}» actualizada.";
+            formGarantia = null;
+            await CargarTodo();
+        }
+    }
+
+    // ---------- Avales ----------
+
+    private void NuevoAval()
+    {
+        LimpiarMensajes();
+        formAval = new AvalForm { CreditoId = filtroCredito };
+    }
+
+    private void EditarAval(AvalResumen a)
+    {
+        LimpiarMensajes();
+        formAval = new AvalForm
+        {
+            Id = a.Id,
+            CreditoId = a.Credito.Id,
+            Nombre = a.Nombre,
+            Telefono = a.Telefono,
+            Direccion = a.Direccion,
+            Relacion = a.Relacion
+        };
+
+        AsegurarCreditoEnLista(a.Credito);
+    }
+
+    private async Task GuardarAval()
+    {
+        if (formAval is null)
+            return;
+
+        var esNuevo = formAval.Id == 0;
+
+        var ok = await Enviar(esNuevo
+            ? Http.PostAsJsonAsync("api/avales", formAval)
+            : Http.PutAsJsonAsync($"api/avales/{formAval.Id}", formAval));
+
+        if (ok)
+        {
+            mensajeExito = esNuevo
+                ? $"Aval {formAval.Nombre} registrado."
+                : $"Datos de {formAval.Nombre} actualizados.";
+            formAval = null;
+            await CargarTodo();
+        }
+    }
+
+    // ---------- Baja ----------
+
+    private void ConfirmarEliminar(Pestana tipo, int id, string nombre)
+    {
+        LimpiarMensajes();
+        eliminar = new Eliminacion(tipo, id, nombre);
+    }
+
+    private async Task Eliminar()
+    {
+        if (eliminar is null)
+            return;
+
+        var ruta = eliminar.Tipo == Pestana.Garantias ? "api/garantias" : "api/avales";
+
+        var ok = await Enviar(Http.DeleteAsync($"{ruta}/{eliminar.Id}"));
+
+        if (ok)
+        {
+            mensajeExito = $"«{eliminar.Nombre}» eliminado del expediente.";
+            eliminar = null;
+            await CargarTodo();
+        }
+    }
+
+    // ---------- Utilidades ----------
+
+    private void CerrarFormularios()
+    {
+        formGarantia = null;
+        formAval = null;
+    }
+
+    private void LimpiarMensajes()
+    {
+        mensajeExito = "";
+        mensajeError = "";
+        errorFormulario = "";
+    }
+
+    // Ejecuta la petición y deja el mensaje de error del servidor en el formulario.
+    private async Task<bool> Enviar(Task<HttpResponseMessage> peticion)
+    {
+        procesando = true;
+        errorFormulario = "";
+
+        try
+        {
+            var response = await peticion;
+
+            if (response.IsSuccessStatusCode)
+                return true;
+
+            errorFormulario = await LeerMensaje(response);
+            return false;
+        }
+        catch (Exception)
+        {
+            errorFormulario = "No se pudo conectar con el servidor.";
+            return false;
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    // Un crédito rechazado no aparece en las opciones, pero si un registro ya
+    // pertenece a uno, se agrega para que el selector muestre el valor actual.
+    private void AsegurarCreditoEnLista(CreditoReferencia credito)
+    {
+        if (creditos.All(c => c.Id != credito.Id))
+            creditos.Add(credito);
+    }
+
+    private static async Task<string> LeerMensaje(HttpResponseMessage response)
+    {
+        try
+        {
+            var error = await response.Content.ReadFromJsonAsync<RespuestaError>();
+
+            if (!string.IsNullOrWhiteSpace(error?.Mensaje))
+                return error.Mensaje;
+        }
+        catch (Exception)
+        {
+        }
+
+        return $"Ocurrió un error ({(int)response.StatusCode}).";
+    }
+
+    private static string EtiquetaCredito(CreditoReferencia c) =>
+        $"#{c.Id} · {c.Cliente} · ${c.MontoSolicitado:N2} ({c.Estado})";
+
+    private static List<string> Fotos(string fotografias) =>
+        fotografias.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
+    private static string Cobertura(GarantiaResumen g) =>
+        g.Credito.MontoSolicitado > 0
+            ? $"{g.ValorEstimado / g.Credito.MontoSolicitado:P0} del crédito"
+            : "—";
+
+    private static string ClaseEstado(string estado) => estado switch
+    {
+        "Activa" => "active",
+        "Liberada" => "liberada",
+        _ => "review"
+    };
+
+    private static string Iniciales(string nombre) =>
+        string.Concat(nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+
+    private class GarantiaForm
+    {
+        public int Id { get; set; }
+        public int CreditoId { get; set; }
+        public string Tipo { get; set; } = "";
+        public string Descripcion { get; set; } = "";
+        public decimal ValorEstimado { get; set; }
+        public string Estado { get; set; } = "";
+        public string Fotografias { get; set; } = "";
+    }
+
+    private class AvalForm
+    {
+        public int Id { get; set; }
+        public int CreditoId { get; set; }
+        public string Nombre { get; set; } = "";
+        public string Telefono { get; set; } = "";
+        public string Direccion { get; set; } = "";
+        public string Relacion { get; set; } = "";
+    }
+
+    private class RespuestaError
+    {
+        public string Mensaje { get; set; } = "";
+    }
+}

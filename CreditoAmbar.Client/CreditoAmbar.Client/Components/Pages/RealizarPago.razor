@@ -1,0 +1,215 @@
+@page "/realizarpago"
+@layout ClienteLayout
+
+@using System.Net.Http.Json
+@using CreditoAmbar.Models
+@using Blazored.LocalStorage
+
+@inject HttpClient Http
+@inject CreditoAmbar.Services.SesionService Sesion
+@inject NavigationManager Nav
+
+<div class="realizarpago-container">
+
+    <h1 class="realizarpago-title">Realizar Pago</h1>
+
+    @if (!string.IsNullOrEmpty(mensaje))
+    {
+        <div class="alerta alerta-exito">
+            <i class="bi bi-check-circle-fill"></i>
+            @mensaje
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alerta alerta-error">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            @error
+        </div>
+    }
+
+    @if (cargando)
+    {
+        <p class="sin-pagos">Cargando...</p>
+    }
+    else if (!CreditosConDeuda.Any())
+    {
+        <div class="sin-pagos">
+            <i class="bi bi-emoji-smile"></i>
+            No tienes pagos pendientes.
+        </div>
+    }
+    else
+    {
+        @foreach (var credito in CreditosConDeuda)
+        {
+            var cuotas = pagos.Where(p => p.CreditoId == credito.Id).ToList();
+            var pagadas = cuotas.Count(p => p.Pagado);
+            var siguiente = cuotas.Where(p => !p.Pagado).OrderBy(p => p.NumeroSemana).First();
+
+            <div class="realizarpago-card">
+
+                <div class="credito-resumen">
+                    <div>
+                        <h3>Crédito #@credito.Id</h3>
+                        <span>@(string.IsNullOrWhiteSpace(credito.Motivo) ? "Préstamo personal" : credito.Motivo)</span>
+                    </div>
+                    <div class="credito-cifras">
+                        <div><span>Saldo pendiente</span><strong>$@credito.SaldoPendiente.ToString("N2")</strong></div>
+                        <div><span>Cuotas pagadas</span><strong>@pagadas de @cuotas.Count</strong></div>
+                    </div>
+                </div>
+
+                <div class="barra-progreso">
+                    <div style="width:@(cuotas.Count == 0 ? 0 : pagadas * 100 / cuotas.Count)%"></div>
+                </div>
+
+                <table class="realizarpago-table">
+
+                    <thead>
+                        <tr>
+                            <th>Semana</th>
+                            <th>Fecha límite</th>
+                            <th>Monto</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var pago in cuotas.Where(p => !p.Pagado))
+                        {
+                            <tr class="@(pago.Vencida ? "fila-vencida" : "")">
+
+                                <td>@pago.NumeroSemana de @pago.TotalSemanas</td>
+
+                                <td>
+                                    @pago.FechaLimite.ToLocalTime().ToString("dd/MM/yyyy")
+                                    @if (pago.Vencida)
+                                    {
+                                        <span class="etiqueta-vencida">Vencida</span>
+                                    }
+                                </td>
+
+                                <td>$@pago.Monto.ToString("N2")</td>
+
+                                <td>
+                                    @if (pago.Id == siguiente.Id)
+                                    {
+                                        <button class="btn-pagar" disabled="@procesando" @onclick="() => Pagar(pago)">
+                                            @(procesando ? "Procesando..." : "Pagar")
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="en-espera">En espera</span>
+                                    }
+                                </td>
+
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+    }
+
+</div>
+
+@code {
+
+    private List<PagoResumen> pagos = new();
+    private List<CreditoResumen> creditos = new();
+
+    private bool cargando = true;
+    private bool procesando;
+
+    private string mensaje = "";
+    private string error = "";
+
+    // Créditos aprobados que todavía tienen alguna cuota sin pagar.
+    private IEnumerable<CreditoResumen> CreditosConDeuda =>
+        creditos.Where(c => c.Estado == ReglasCredito.EstadoAprobado &&
+                            pagos.Any(p => p.CreditoId == c.Id && !p.Pagado));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        var clienteId = (await Sesion.ObtenerAsync())?.ClienteId ?? 0;
+
+        if (clienteId <= 0)
+        {
+            Nav.NavigateTo("/login", true);
+            return;
+        }
+
+        await Cargar(clienteId);
+
+        StateHasChanged();
+    }
+
+    private async Task Cargar(int clienteId)
+    {
+        try
+        {
+            var tPagos = Http.GetFromJsonAsync<List<PagoResumen>>($"api/pagos/cliente/{clienteId}");
+            var tCreditos = Http.GetFromJsonAsync<List<CreditoResumen>>($"api/creditos?clienteId={clienteId}");
+
+            pagos = await tPagos ?? new();
+            creditos = await tCreditos ?? new();
+        }
+        catch (Exception)
+        {
+            error = "No se pudieron cargar tus pagos.";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task Pagar(PagoResumen pago)
+    {
+        mensaje = "";
+        error = "";
+        procesando = true;
+
+        try
+        {
+            var response = await Http.PutAsync($"api/pagos/pagar/{pago.Id}", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var resultado = await response.Content.ReadFromJsonAsync<PagoAplicado>();
+
+                mensaje = resultado is { CreditoLiquidado: true }
+                    ? $"Pago de ${pago.Monto:N2} aplicado. ¡Liquidaste tu crédito #{pago.CreditoId}!"
+                    : $"Pago de ${pago.Monto:N2} aplicado. Saldo restante del crédito #{pago.CreditoId}: ${resultado?.SaldoPendiente:N2}.";
+
+                await Cargar(pago.ClienteId);
+            }
+            else
+            {
+                var r = await response.Content.ReadFromJsonAsync<RespuestaError>();
+                error = r?.Mensaje ?? "No se pudo registrar el pago.";
+            }
+        }
+        catch (Exception)
+        {
+            error = "No se pudo conectar con el servidor.";
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private class RespuestaError
+    {
+        public string Mensaje { get; set; } = "";
+    }
+}

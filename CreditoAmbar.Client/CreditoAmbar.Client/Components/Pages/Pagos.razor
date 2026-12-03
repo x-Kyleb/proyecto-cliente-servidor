@@ -1,0 +1,342 @@
+@page "/pagos"
+
+@using System.Net.Http.Json
+@using CreditoAmbar.Models
+
+@inject CreditoAmbar.Services.SesionService Sesion
+@inject NavigationManager Nav
+@inject HttpClient Http
+
+<div class="pagos-container">
+
+    <div class="pagos-header">
+        <div>
+            <h1>Control de cobranza</h1>
+            <p>Registro de pagos y seguimiento de cuotas</p>
+        </div>
+    </div>
+
+    <div class="pagos-cards">
+
+        <div class="pago-card">
+            <span>Total cobrado</span>
+            <h2>$@TotalCobrado.ToString("N2")</h2>
+            <p class="positivo">@pagos.Count(p => p.Pagado) cuotas pagadas</p>
+        </div>
+
+        <div class="pago-card">
+            <span>Por cobrar</span>
+            <h2>$@PorCobrar.ToString("N2")</h2>
+            <p>@pagos.Count(p => !p.Pagado) cuotas pendientes</p>
+        </div>
+
+        <div class="pago-card">
+            <span>Cuotas vencidas</span>
+            <h2>@pagos.Count(p => p.Vencida)</h2>
+            <p class="@(pagos.Any(p => p.Vencida) ? "negativo" : "positivo")">
+                @(pagos.Any(p => p.Vencida) ? $"${pagos.Where(p => p.Vencida).Sum(p => p.Monto):N2} atrasados" : "Sin atrasos")
+            </p>
+        </div>
+
+        <div class="pago-card">
+            <span>Cobrado este mes</span>
+            <h2>$@CobradoEsteMes.ToString("N2")</h2>
+            <p class="positivo">@DateTime.Now.ToString("MMMM yyyy")</p>
+        </div>
+
+    </div>
+
+    @if (!string.IsNullOrEmpty(mensajeExito))
+    {
+        <div class="alerta alerta-exito">
+            <i class="bi bi-check-circle-fill"></i>
+            @mensajeExito
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(mensajeError))
+    {
+        <div class="alerta alerta-error">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            @mensajeError
+        </div>
+    }
+
+    <div class="expediente-toolbar">
+
+        <div class="pestanas">
+            @foreach (var filtro in Filtros)
+            {
+                <button class="pestana @(filtroActual == filtro ? "activa" : "")" @onclick="() => filtroActual = filtro">
+                    @filtro
+                    <span class="contador">@Filtrar(filtro).Count()</span>
+                </button>
+            }
+        </div>
+
+        <div class="search-clientes">
+            <i class="bi bi-search"></i>
+            <input type="text" placeholder="Buscar por cliente..." @bind="busqueda" @bind:event="oninput" />
+        </div>
+
+    </div>
+
+    <div class="pagos-table-card">
+
+        @if (cargando)
+        {
+            <p class="vacio">Cargando cuotas...</p>
+        }
+        else if (!PagosFiltrados.Any())
+        {
+            <p class="vacio">
+                @(pagos.Count == 0
+                    ? "Aún no hay cuotas. Se generan al aprobar un crédito."
+                    : "Ninguna cuota coincide con el filtro.")
+            </p>
+        }
+        else
+        {
+            <table class="pagos-table">
+
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Crédito</th>
+                        <th>Semana</th>
+                        <th>Fecha límite</th>
+                        <th>Monto</th>
+                        <th>Estado</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var pago in PagosFiltrados)
+                    {
+                        <tr>
+
+                            <td>@pago.ClienteNombre</td>
+
+                            <td>#@pago.CreditoId</td>
+
+                            <td>@pago.NumeroSemana de @pago.TotalSemanas</td>
+
+                            <td>@pago.FechaLimite.ToLocalTime().ToString("dd/MM/yyyy")</td>
+
+                            <td>$@pago.Monto.ToString("N2")</td>
+
+                            <td>
+                                @if (pago.Pagado)
+                                {
+                                    <span class="estado completado">Pagado @pago.FechaPago?.ToLocalTime().ToString("dd/MM")</span>
+                                }
+                                else if (pago.Vencida)
+                                {
+                                    <span class="estado vencido">Vencida</span>
+                                }
+                                else
+                                {
+                                    <span class="estado pendiente">Pendiente</span>
+                                }
+                            </td>
+
+                            <td>
+                                @if (!pago.Pagado)
+                                {
+                                    @if (EsSiguiente(pago))
+                                    {
+                                        <button class="btn-texto aprobar" @onclick="() => ConfirmarPago(pago)">
+                                            <i class="bi bi-cash-coin"></i> Registrar pago
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="en-espera">En espera</span>
+                                    }
+                                }
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+        }
+
+    </div>
+
+</div>
+
+
+@* ---------- Confirmación de pago ---------- *@
+@if (pagoConfirmar is not null)
+{
+    <div class="map-modal">
+        <div class="map-card confirm-card">
+
+            <div class="confirm-icono pago"><i class="bi bi-cash-coin"></i></div>
+
+            <h2>¿Registrar pago?</h2>
+
+            <p>
+                Cuota <strong>@pagoConfirmar.NumeroSemana de @pagoConfirmar.TotalSemanas</strong>
+                del crédito <strong>#@pagoConfirmar.CreditoId</strong> de <strong>@pagoConfirmar.ClienteNombre</strong>
+                por <strong>$@pagoConfirmar.Monto.ToString("N2")</strong>.
+            </p>
+
+            <p class="confirm-detalle">El monto se descontará del saldo del crédito.</p>
+
+            @if (!string.IsNullOrEmpty(errorConfirmar))
+            {
+                <div class="alerta alerta-error">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    @errorConfirmar
+                </div>
+            }
+
+            <div class="form-actions centrado">
+                <button class="btn-secundario" @onclick="() => pagoConfirmar = null">Cancelar</button>
+                <button class="nuevo-btn" disabled="@procesando" @onclick="RegistrarPago">
+                    @(procesando ? "Registrando..." : "Sí, registrar pago")
+                </button>
+            </div>
+
+        </div>
+    </div>
+}
+
+
+@code {
+
+    private static readonly string[] Filtros = { "Pendientes", "Vencidas", "Pagadas", "Todas" };
+
+    private List<PagoResumen> pagos = new();
+
+    private bool cargando = true;
+    private bool procesando;
+
+    private string filtroActual = "Pendientes";
+    private string busqueda = "";
+
+    private string mensajeExito = "";
+    private string mensajeError = "";
+    private string errorConfirmar = "";
+
+    private PagoResumen? pagoConfirmar;
+
+    private decimal TotalCobrado => pagos.Where(p => p.Pagado).Sum(p => p.Monto);
+
+    private decimal PorCobrar => pagos.Where(p => !p.Pagado).Sum(p => p.Monto);
+
+    private decimal CobradoEsteMes =>
+        pagos.Where(p => p.Pagado && p.FechaPago is { } f &&
+                         f.ToLocalTime().Year == DateTime.Now.Year &&
+                         f.ToLocalTime().Month == DateTime.Now.Month)
+             .Sum(p => p.Monto);
+
+    private IEnumerable<PagoResumen> Filtrar(string filtro) => filtro switch
+    {
+        "Pendientes" => pagos.Where(p => !p.Pagado),
+        "Vencidas" => pagos.Where(p => p.Vencida),
+        "Pagadas" => pagos.Where(p => p.Pagado),
+        _ => pagos
+    };
+
+    private IEnumerable<PagoResumen> PagosFiltrados =>
+        Filtrar(filtroActual).Where(p =>
+            string.IsNullOrWhiteSpace(busqueda) ||
+            p.ClienteNombre.Contains(busqueda, StringComparison.OrdinalIgnoreCase));
+
+    // Solo se puede pagar la cuota pendiente más antigua de cada crédito.
+    private bool EsSiguiente(PagoResumen pago) =>
+        !pagos.Any(p => p.CreditoId == pago.CreditoId && !p.Pagado && p.NumeroSemana < pago.NumeroSemana);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        var sesion = await Sesion.ObtenerAsync();
+
+        if (sesion is not { EsAdmin: true })
+        {
+            Nav.NavigateTo(sesion is null ? "/login" : "/dashboardcliente", true);
+            return;
+        }
+
+        await CargarPagos();
+
+        StateHasChanged();
+    }
+
+    private async Task CargarPagos()
+    {
+        try
+        {
+            pagos = await Http.GetFromJsonAsync<List<PagoResumen>>("api/pagos") ?? new();
+        }
+        catch (Exception)
+        {
+            mensajeError = "No se pudieron cargar las cuotas.";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private void ConfirmarPago(PagoResumen pago)
+    {
+        mensajeExito = "";
+        mensajeError = "";
+        errorConfirmar = "";
+        pagoConfirmar = pago;
+    }
+
+    private async Task RegistrarPago()
+    {
+        if (pagoConfirmar is null)
+            return;
+
+        procesando = true;
+        errorConfirmar = "";
+
+        try
+        {
+            var response = await Http.PutAsync($"api/pagos/pagar/{pagoConfirmar.Id}", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var r = await response.Content.ReadFromJsonAsync<PagoAplicado>();
+
+                mensajeExito = r is { CreditoLiquidado: true }
+                    ? $"Pago registrado. El crédito #{pagoConfirmar.CreditoId} de {pagoConfirmar.ClienteNombre} quedó liquidado."
+                    : $"Pago de ${pagoConfirmar.Monto:N2} registrado. Saldo del crédito #{pagoConfirmar.CreditoId}: ${r?.SaldoPendiente:N2}.";
+
+                pagoConfirmar = null;
+                await CargarPagos();
+            }
+            else
+            {
+                var r = await response.Content.ReadFromJsonAsync<RespuestaError>();
+                errorConfirmar = r?.Mensaje ?? "No se pudo registrar el pago.";
+            }
+        }
+        catch (Exception)
+        {
+            errorConfirmar = "No se pudo conectar con el servidor.";
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private class RespuestaError
+    {
+        public string Mensaje { get; set; } = "";
+    }
+}

@@ -1,0 +1,22 @@
+@page "/"
+@layout CreditoAmbar.Client.Components.Layout.LoginLayout
+
+@inject NavigationManager Nav
+@inject CreditoAmbar.Services.SesionService Sesion
+
+<h3>Cargando...</h3>
+
+@code {
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        var sesion = await Sesion.ObtenerAsync();
+
+        Nav.NavigateTo(
+            sesion is null ? "/login" : sesion.EsAdmin ? "/home" : "/dashboardcliente",
+            true);
+    }
+}

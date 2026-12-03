@@ -1,0 +1,50 @@
+@inherits LayoutComponentBase
+
+<CreditoAmbar.Client.Components.Pages.AuthGuard Rol="Cliente" />
+
+<div class="main-layout">
+
+    <aside class="sidebar">
+
+        <div class="logo-area">
+            <h1>Financiero<br />ÁMBAR</h1>
+            <p>Portal del cliente</p>
+        </div>
+
+        <div class="menu-section">
+
+            <span class="menu-title">CLIENTE</span>
+
+            <NavLink href="/dashboardcliente" class="menu-link">
+                <i class="bi bi-grid"></i>
+                Dashboard
+            </NavLink>
+
+            <NavLink href="/misprestamos" class="menu-link">
+                <i class="bi bi-credit-card"></i>
+                Mis préstamos
+            </NavLink>
+
+            <NavLink href="/mispagos" class="menu-link">
+                <i class="bi bi-cash"></i>
+                Mis pagos
+            </NavLink>
+
+            <NavLink href="/solicitarprestamo" class="menu-link">
+                <i class="bi bi-currency-dollar"></i>
+                Solicitar préstamo
+            </NavLink>
+
+        </div>
+
+    </aside>
+
+    <div class="content-wrapper">
+
+        <main class="page-body">
+            @Body
+        </main>
+
+    </div>
+
+</div>
